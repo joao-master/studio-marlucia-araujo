@@ -715,7 +715,7 @@
               <h2 class="title" id="promocoes-titulo">Depilação a laser<br /><em>Hakon 4D</em></h2>
               <span class="promo-tag">Sessão avulsa</span>
               <p class="section-lead">Promoção de depilação a laser em sessão avulsa: escolha a área, toque no preço e caia direto no WhatsApp com a mensagem pronta para agendar.</p>
-              <div class="promo-list">
+              <div class="promo-list" id="promo-list">
                 <a class="promo-row" href="https://wa.me/5561996637363?text=Ol%C3%A1%21%20Vi%20a%20promo%C3%A7%C3%A3o%20de%20depila%C3%A7%C3%A3o%20a%20laser%20Hakon%204D%20e%20quero%20agendar%20a%20sess%C3%A3o%20avulsa%20de%20axila%20%28R%24%2049%2C90%29." target="_blank" rel="noopener" aria-label="Agendar sessão avulsa de laser na axila por R$ 49,90 no WhatsApp">
                   <span class="area">Axila</span>
                   <span class="dots" aria-hidden="true"></span>
@@ -884,7 +884,7 @@
                 <option value="Mechas &amp; Coloração">Mechas &amp; Coloração</option>
                 <option value="Alinhamento Capilar">Alinhamento Capilar</option>
                 <option value="Depilação a Laser">Depilação a Laser</option>
-                <optgroup label="Promoções — Laser Hakon 4D (sessão avulsa)">
+                <optgroup label="Promoções — Laser Hakon 4D (sessão avulsa)" id="promo-optgroup">
                   <option value="Depilação a Laser — Axila (promoção R$ 49,90)">Laser · Axila — R$ 49,90</option>
                   <option value="Depilação a Laser — Buço (promoção R$ 39,90)">Laser · Buço — R$ 39,90</option>
                   <option value="Depilação a Laser — Virilha Simples (promoção R$ 79,90)">Laser · Virilha Simples — R$ 79,90</option>
@@ -1145,6 +1145,182 @@
 
           window.open("https://wa.me/5561996637363?text=" + encodeURIComponent(msg), "_blank", "noopener");
         });
+      })();
+    </script>
+    <script>
+      (function () {
+        var SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/1N1pBOJnKPuMDYqRdE9W4-6jZUDEcAt3pbpvnrj3_CHA/gviz/tq?tqx=out:csv&gid=0&headers=1";
+        var WHATSAPP = "5561996637363";
+
+        function normalize(text) {
+          return String(text == null ? "" : text)
+            .replace(/^\uFEFF/, "")
+            .trim()
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+        }
+
+        function parseCSV(text) {
+          var rows = [];
+          var row = [];
+          var field = "";
+          var inQuotes = false;
+          var i, c;
+          text = String(text || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+          for (i = 0; i < text.length; i++) {
+            c = text.charAt(i);
+            if (inQuotes) {
+              if (c === '"') {
+                if (text.charAt(i + 1) === '"') { field += '"'; i++; }
+                else { inQuotes = false; }
+              } else { field += c; }
+            } else if (c === '"') {
+              inQuotes = true;
+            } else if (c === ",") {
+              row.push(field); field = "";
+            } else if (c === "\n") {
+              row.push(field); field = "";
+              rows.push(row); row = [];
+            } else { field += c; }
+          }
+          if (field.length || row.length) { row.push(field); rows.push(row); }
+          return rows;
+        }
+
+        function formatPrice(raw) {
+          var original = String(raw == null ? "" : raw).trim();
+          var cleaned = original.replace(/R\$\s*/gi, "").replace(/\s+/g, "").trim();
+          var num = NaN;
+          if (cleaned) {
+            var normalizedNum = cleaned;
+            if (normalizedNum.indexOf(",") !== -1 && normalizedNum.indexOf(".") !== -1) {
+              normalizedNum = normalizedNum.replace(/\./g, "").replace(",", ".");
+            } else if (normalizedNum.indexOf(",") !== -1) {
+              normalizedNum = normalizedNum.replace(",", ".");
+            }
+            num = parseFloat(normalizedNum);
+          }
+          if (!isNaN(num) && isFinite(num)) {
+            return "R$ " + num.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          }
+          if (!original) return "";
+          return /^R\$/i.test(original) ? original : "R$ " + original;
+        }
+
+        function buildPromos(promos) {
+          var list = document.getElementById("promo-list");
+          if (list) {
+            list.textContent = "";
+            promos.forEach(function (promo) {
+              var msg = "Olá! Vi a promoção de depilação a laser Hakon 4D e quero agendar a sessão avulsa de " +
+                promo.service.toLowerCase() + " (" + promo.price + ").";
+              var link = document.createElement("a");
+              link.className = "promo-row";
+              link.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg);
+              link.target = "_blank";
+              link.rel = "noopener";
+              link.setAttribute("aria-label", "Agendar sessão avulsa de laser — " + promo.service + " por " + promo.price + " no WhatsApp");
+
+              var area = document.createElement("span");
+              area.className = "area";
+              area.textContent = promo.service;
+
+              var dots = document.createElement("span");
+              dots.className = "dots";
+              dots.setAttribute("aria-hidden", "true");
+
+              var value = document.createElement("span");
+              value.className = "value";
+              value.textContent = promo.price;
+
+              var go = document.createElement("span");
+              go.className = "go";
+              go.textContent = "Agendar";
+
+              link.appendChild(area);
+              link.appendChild(dots);
+              link.appendChild(value);
+              link.appendChild(go);
+              list.appendChild(link);
+            });
+          }
+
+          var group = document.getElementById("promo-optgroup");
+          var select = document.getElementById("bk-servico");
+          if (group) {
+            var previous = select ? select.value : "";
+            var previousService = "";
+            promos.forEach(function (promo) {
+              if (previous && previous.indexOf(promo.service) !== -1) previousService = promo.service;
+            });
+            group.textContent = "";
+            promos.forEach(function (promo) {
+              var option = document.createElement("option");
+              option.value = "Depilação a Laser — " + promo.service + " (promoção " + promo.price + ")";
+              option.textContent = "Laser · " + promo.service + " — " + promo.price;
+              group.appendChild(option);
+            });
+            if (select && previousService) {
+              for (var i = 0; i < select.options.length; i++) {
+                if (select.options[i].value.indexOf(previousService) !== -1) {
+                  select.selectedIndex = i;
+                  break;
+                }
+              }
+            }
+          }
+        }
+
+        function applySheet(text) {
+          var rows = parseCSV(text);
+          if (!rows.length) return;
+          var header = rows[0].map(normalize);
+          var serviceIdx = -1, priceIdx = -1, activeIdx = -1, i, h;
+          for (i = 0; i < header.length; i++) {
+            h = header[i];
+            if (serviceIdx === -1 && h.indexOf("servi") !== -1) serviceIdx = i;
+            if (priceIdx === -1 && h.indexOf("pre") !== -1) priceIdx = i;
+            if (activeIdx === -1 && h.indexOf("ativa") !== -1) activeIdx = i;
+          }
+          if (serviceIdx === -1 || priceIdx === -1 || activeIdx === -1) return;
+
+          var seen = {};
+          var promos = [];
+          for (i = 1; i < rows.length; i++) {
+            var cols = rows[i];
+            var service = String(cols[serviceIdx] == null ? "" : cols[serviceIdx]).trim();
+            var active = normalize(cols[activeIdx]);
+            var price = formatPrice(cols[priceIdx]);
+            if (!service || !price) continue;
+            if (active !== "sim") continue;
+            var key = normalize(service);
+            if (seen[key]) continue;
+            seen[key] = true;
+            promos.push({ service: service, price: price });
+          }
+          if (!promos.length) return;
+          buildPromos(promos);
+        }
+
+        if (!window.fetch) return;
+        var controller = null;
+        var timer = null;
+        if ("AbortController" in window) {
+          controller = new AbortController();
+          timer = setTimeout(function () { controller.abort(); }, 8000);
+        }
+        fetch(SHEET_CSV_URL, { cache: "no-store", signal: controller ? controller.signal : undefined })
+          .then(function (response) {
+            if (timer) clearTimeout(timer);
+            if (!response.ok) throw new Error("sheet unavailable");
+            return response.text();
+          })
+          .then(applySheet)
+          .catch(function () {
+            if (timer) clearTimeout(timer);
+            /* Fallback: os preços já estão no HTML (axila R$ 49,90, buço R$ 39,90, virilha simples R$ 79,90). */
+          });
       })();
     </script>
 
